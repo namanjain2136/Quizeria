@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question Bank - Quizeria</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/admin}">Quizeria Faculty</a>
+        <div class="navbar-nav ms-auto align-items-center gap-2">
+            <a class="nav-link" th:href="@{/admin}">Dashboard</a>
+            <a class="nav-link" th:href="@{/faculty/subjects}">Subjects &amp; Topics</a>
+            <a class="nav-link active" th:href="@{/faculty/questions}">Question Bank</a>
+            <a class="nav-link" th:href="@{/faculty/import}">Bulk Import</a>
+            <form th:action="@{/logout}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Question Bank</h3>
+        <div class="d-flex gap-2">
+            <a th:href="@{/faculty/import}" class="btn btn-outline-primary">Bulk Import</a>
+            <a th:href="@{/faculty/questions/new}" class="btn btn-primary">+ New Question</a>
+        </div>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <form method="get" th:action="@{/faculty/questions}" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <input type="text" name="q" th:value="${query}" class="form-control" placeholder="Search question text...">
+        </div>
+        <div class="col-md-2">
+            <select name="subjectId" class="form-select">
+                <option value="">All Subjects</option>
+                <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.name}" th:selected="${s.id == selectedSubjectId}"></option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="topicId" class="form-select">
+                <option value="">All Topics</option>
+                <option th:each="t : ${topics}" th:value="${t.id}" th:text="${t.subject.name + ' / ' + t.name}" th:selected="${t.id == selectedTopicId}"></option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="type" class="form-select">
+                <option value="">All Types</option>
+                <option th:each="qt : ${questionTypes}" th:value="${qt}" th:text="${qt}" th:selected="${qt == selectedType}"></option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}" th:selected="${st == selectedStatus}"></option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-secondary w-100">Go</button>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Question</th><th>Subject / Topic</th><th>Type</th><th>Marks</th><th>Status</th><th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(questions)}">
+                    <td colspan="6" class="text-center text-muted py-4">No questions found.</td>
+                </tr>
+                <tr th:each="q : ${questions}">
+                    <td th:text="${q.questionText}">Question</td>
+                    <td th:text="${q.topic.subject.name + ' / ' + q.topic.name}">Subject/Topic</td>
+                    <td><span class="badge bg-info text-dark" th:text="${q.questionType}">TYPE</span></td>
+                    <td th:text="${q.marks}">1</td>
+                    <td><span class="badge" th:classappend="${q.status.name() == 'ACTIVE' ? 'bg-success' : 'bg-secondary'}" th:text="${q.status}">ACTIVE</span></td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a th:href="@{'/faculty/questions/' + ${q.id} + '/edit'}" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <form th:if="${q.status.name() == 'ACTIVE'}" th:action="@{'/faculty/questions/' + ${q.id} + '/archive'}" method="post">
+                                <button type="submit" class="btn btn-sm btn-outline-warning">Archive</button>
+                            </form>
+                            <form th:if="${q.status.name() == 'ARCHIVED'}" th:action="@{'/faculty/questions/' + ${q.id} + '/restore'}" method="post">
+                                <button type="submit" class="btn btn-sm btn-outline-success">Restore</button>
+                            </form>
+                            <form th:action="@{'/faculty/questions/' + ${q.id} + '/delete'}" method="post">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

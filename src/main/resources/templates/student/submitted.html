@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assessment Submitted - Quizeria</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-5" style="max-width: 600px;">
+    <div class="card p-4 text-center shadow-sm">
+        <h3 class="text-success mb-2">Assessment Finalized</h3>
+        <p class="text-muted mb-3" th:text="${assessment.title}">Title</p>
+        <p>Status: <strong th:text="${attempt.attemptStatus}">SUBMITTED</strong></p>
+        <p th:if="${attempt.submittedAt != null}">
+            Submitted at: <span th:text="${#temporals.format(attempt.submittedAt, 'yyyy-MM-dd HH:mm:ss')}"></span>
+        </p>
+        <div th:if="${!assessment.resultsReleased}" class="alert alert-info">
+            Results have not been released by your faculty yet. Please check back later.
+        </div>
+        <div th:if="${assessment.resultsReleased}" class="mt-2">
+            <a th:href="@{'/student/attempts/' + ${attempt.id} + '/result'}" class="btn btn-primary">View Result</a>
+        </div>
+        <a th:href="@{/student}" class="btn btn-outline-secondary mt-3">Back to Dashboard</a>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${assessment.title} + ' - Instructions'">Instructions</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-5" style="max-width: 720px;">
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div class="card p-4 shadow-sm">
+        <h3 th:text="${assessment.title}">Assessment</h3>
+        <p class="text-muted" th:text="${assessment.subject.name + ' • Faculty: ' + assessment.faculty.name}"></p>
+        <p th:if="${assessment.description}" th:text="${assessment.description}"></p>
+        <hr>
+        <div class="row g-2 small mb-3">
+            <div class="col-6">Duration: <strong th:text="${assessment.durationMinutes + ' minutes'}"></strong></div>
+            <div class="col-6">Total Marks: <strong th:text="${assessment.totalMarks}"></strong></div>
+            <div class="col-6">Passing Marks: <strong th:text="${assessment.passingMarks}"></strong></div>
+            <div class="col-6">Negative Marking: <strong th:text="${assessment.negativeMarkingEnabled ? ('Yes (-' + assessment.negativeMarkValue + ')') : 'No'}"></strong></div>
+        </div>
+        <div class="alert alert-info" th:if="${assessment.instructions}">
+            <strong>Instructions:</strong>
+            <div th:text="${assessment.instructions}"></div>
+        </div>
+        <ul class="small text-muted">
+            <li>Only one attempt is allowed.</li>
+            <li>Your answers autosave immediately after every change.</li>
+            <li>The server clock is authoritative. The attempt auto-submits at the deadline.</li>
+        </ul>
+        <div class="d-flex justify-content-between mt-3">
+            <a th:href="@{/student}" class="btn btn-outline-secondary">Back</a>
+            <form th:action="@{'/student/assessments/' + ${assessment.id} + '/start'}" method="post">
+                <button type="submit" class="btn btn-success">Start / Resume Assessment</button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

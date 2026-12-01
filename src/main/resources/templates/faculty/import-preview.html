@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Import Preview - Quizeria</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Import Preview: <span th:text="${batch.fileName}">file</span></h3>
+        <a th:href="@{/faculty/import}" class="btn btn-outline-secondary btn-sm">Upload Another File</a>
+    </div>
+
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-3"><div class="card p-3 text-center"><div class="text-muted small">Total Rows</div><div class="fs-4 fw-bold" th:text="${batch.totalRows}">0</div></div></div>
+        <div class="col-md-3"><div class="card p-3 text-center"><div class="text-muted small">Valid</div><div class="fs-4 fw-bold text-success" th:text="${batch.validRows}">0</div></div></div>
+        <div class="col-md-3"><div class="card p-3 text-center"><div class="text-muted small">Duplicate Warnings</div><div class="fs-4 fw-bold text-warning" th:text="${batch.duplicateRows}">0</div></div></div>
+        <div class="col-md-3"><div class="card p-3 text-center"><div class="text-muted small">Invalid</div><div class="fs-4 fw-bold text-danger" th:text="${batch.invalidRows}">0</div></div></div>
+    </div>
+
+    <form th:action="@{'/faculty/import/' + ${batch.id} + '/confirm'}" method="post">
+        <div class="card mb-3">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Exclude</th><th>Row</th><th>Status</th><th>Type</th><th>Subject / Topic</th><th>Question</th><th>Details</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${batch.rows}">
+                        <td>
+                            <input th:if="${r.validationStatus.name() != 'INVALID'}" type="checkbox" name="excludedRowIds" th:value="${r.id}">
+                        </td>
+                        <td th:text="${r.rowNumber}">2</td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${r.validationStatus.name() == 'VALID' ? 'bg-success' : (r.validationStatus.name() == 'DUPLICATE_WARNING' ? 'bg-warning text-dark' : 'bg-danger')}"
+                                  th:text="${r.validationStatus}">VALID</span>
+                        </td>
+                        <td th:text="${r.questionType}">TYPE</td>
+                        <td th:text="${r.subjectName + ' / ' + r.topicName}">Sub/Top</td>
+                        <td th:text="${r.questionText}">Question</td>
+                        <td class="text-danger small" th:text="${r.errorDetails}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <button th:if="${batch.importStatus.name() == 'PREVIEW'}" type="submit" class="btn btn-success">Confirm &amp; Import Selected Questions</button>
+        <span th:if="${batch.importStatus.name() == 'CONFIRMED'}" class="badge bg-success fs-6">Batch Confirmed</span>
+    </form>
+</div>
+</body>
+</html>

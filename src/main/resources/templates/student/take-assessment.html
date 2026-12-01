@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title th:text="${assessment.title} + ' - Quizeria'">Take Assessment</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .palette-btn { width: 40px; height: 40px; font-weight: 600; }
+        .state-not-visited { background: #e9ecef; color: #212529; }
+        .state-unanswered { background: #dc3545; color: white; }
+        .state-answered { background: #198754; color: white; }
+        .state-review { background: #ffc107; color: #212529; }
+        .state-answered-review { background: #6f42c1; color: white; }
+    </style>
+</head>
+<body class="bg-light">
+<div class="bg-dark text-white py-2 px-3 sticky-top d-flex justify-content-between align-items-center">
+    <div>
+        <strong th:text="${assessment.title}">Assessment</strong>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <span id="saveStatus" class="badge bg-secondary">Ready</span>
+        <span class="badge bg-warning text-dark fs-6">Time Left: <span id="timerDisplay">--:--</span></span>
+        <button type="button" id="openSummaryBtn" class="btn btn-success btn-sm">Submit</button>
+    </div>
+</div>
+
+<div id="proctorWarning" class="alert alert-warning text-center mb-0 d-none">
+    Warning: Switching tabs or leaving the assessment window has been logged.
+</div>
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card p-4">
+                <div th:each="aq, stat : ${assignedQuestions}"
+                     class="question-panel"
+                     th:id="${'qpanel-' + stat.index}"
+                     th:data-qid="${aq.assessmentQuestion.id}"
+                     th:data-qtype="${aq.assessmentQuestion.questionTypeSnapshot}"
+                     th:data-version="${responses[aq.assessmentQuestion.id] != null ? responses[aq.assessmentQuestion.id].version : ''}"
+                     th:data-review="${responses[aq.assessmentQuestion.id] != null && responses[aq.assessmentQuestion.id].markedForReview}"
+                     th:style="${stat.index == 0 ? '' : 'display:none;'}">
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-primary" th:text="'Question ' + ${stat.index + 1} + ' of ' + ${#lists.size(assignedQuestions)}">Q1</span>
+                        <span class="text-muted small" th:text="${aq.assessmentQuestion.marksSnapshot + ' marks'}">1 mark</span>
+                    </div>
+                    <h5 class="mb-3" th:text="${aq.assessmentQuestion.questionTextSnapshot}">Question text</h5>
+
+                    <div class="options-list">
+                        <div th:each="opt : ${optionHelper.orderedOptions(aq.assessmentQuestion, aq.assignedOptionOrder)}" class="form-check mb-2">
+                            <input th:if="${aq.assessmentQuestion.questionTypeSnapshot.name() == 'MULTIPLE_MCQ'}"
+                                   class="form-check-input answer-input"
+                                   type="checkbox"
+                                   th:name="${'q_' + aq.assessmentQuestion.id}"
+                                   th:value="${opt.id}"
+                                   th:id="${'opt_' + opt.id}"
+                                   th:checked="${optionHelper.isSelected(responses[aq.assessmentQuestion.id], opt.id)}">
+                            <input th:unless="${aq.assessmentQuestion.questionTypeSnapshot.name() == 'MULTIPLE_MCQ'}"
+                                   class="form-check-input answer-input"
+                                   type="radio"
+                                   th:name="${'q_' + aq.assessmentQuestion.id}"
+                                   th:value="${opt.id}"
+                                   th:id="${'opt_' + opt.id}"
+                                   th:checked="${optionHelper.isSelected(responses[aq.assessmentQuestion.id], opt.id)}">
+                            <label class="form-check-label" th:for="${'opt_' + opt.id}" th:text="${opt.optionTextSnapshot}">Option</label>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="button" class="btn btn-outline-warning btn-sm mark-review-btn">Mark for Review</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm clear-answer-btn">Clear Answer</button>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                    <button type="button" id="prevBtn" class="btn btn-outline-secondary">Previous</button>
+                    <button type="button" id="nextBtn" class="btn btn-primary">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card p-3">
+                <h6 class="mb-3">Question Palette</h6>
+                <div id="paletteContainer" class="d-flex flex-wrap gap-2 mb-3"></div>
+                <div class="small text-muted">
+                    <div><span class="badge state-not-visited">1</span> Not visited</div>
+                    <div><span class="badge state-answered">1</span> Answered</div>
+                    <div><span class="badge state-unanswered">1</span> Unanswered</div>
+                    <div><span class="badge state-review">1</span> Review</div>
+                    <div><span class="badge state-answered-review">1</span> Answered + Review</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submission Summary Modal -->
+<div class="modal fade" id="submitModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Confirm Submission</h5></div>
+            <div class="modal-body">
+                <p>Answered: <strong id="sumAnswered">0</strong></p>
+                <p>Unanswered: <strong id="sumUnanswered">0</strong></p>
+                <p>Marked for Review: <strong id="sumReview">0</strong></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Continue Attempt</button>
+                <form th:action="@{'/student/attempts/' + ${attempt.id} + '/submit'}" method="post">
+                    <button type="submit" class="btn btn-success">Confirm Final Submit</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+    const attemptId = [[${attempt.id}]];
+    let remainingSeconds = [[${remainingSeconds}]];
+    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+    const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+
+    const panels = Array.from(document.querySelectorAll('.question-panel'));
+    const visited = new Set([0]);
+    let currentIdx = 0;
+    const pendingRetries = new Map();
+
+    function showPanel(idx) {
+        visited.add(idx);
+        panels.forEach((p, i) => p.style.display = i === idx ? 'block' : 'none');
+        currentIdx = idx;
+        document.getElementById('prevBtn').disabled = idx === 0;
+        document.getElementById('nextBtn').disabled = idx === panels.length - 1;
+        renderPalette();
+    }
+
+    function isAnswered(panel) {
+        return Array.from(panel.querySelectorAll('.answer-input')).some(inp => inp.checked);
+    }
+
+    function renderPalette() {
+        const container = document.getElementById('paletteContainer');
+        container.innerHTML = '';
+        panels.forEach((panel, i) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm palette-btn ';
+            const ans = isAnswered(panel);
+            const rev = panel.dataset.review === 'true';
+            if (ans && rev) btn.className += 'state-answered-review';
+            else if (rev) btn.className += 'state-review';
+            else if (ans) btn.className += 'state-answered';
+            else if (visited.has(i)) btn.className += 'state-unanswered';
+            else btn.className += 'state-not-visited';
+            if (i === currentIdx) btn.style.outline = '2px solid #0d6efd';
+            btn.textContent = i + 1;
+            btn.onclick = () => showPanel(i);
+            container.appendChild(btn);
+        });
+    }
+
+    async function savePanel(panel) {
+        const qid = panel.dataset.qid;
+        const selectedOptionIds = Array.from(panel.querySelectorAll('.answer-input'))
+            .filter(i => i.checked).map(i => Number(i.value));
+        const markedForReview = panel.dataset.review === 'true';
+        const expectedVersion = panel.dataset.version ? Number(panel.dataset.version) : null;
+
+        const statusEl = document.getElementById('saveStatus');
+        statusEl.className = 'badge bg-info text-dark';
+        statusEl.textContent = 'Saving...';
+
+        try {
+            const resp = await fetch(`/api/attempts/${attemptId}/responses/${qid}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', [csrfHeader]: csrfToken },
+                body: JSON.stringify({ selectedOptionIds, markedForReview, expectedVersion })
+            });
+            if (resp.status === 409) {
+                window.location.href = `/student/attempts/${attemptId}/submitted`;
+                return;
+            }
+            if (!resp.ok) throw new Error('Save failed');
+            const data = await resp.json();
+            panel.dataset.version = data.version;
+            remainingSeconds = data.remainingSeconds;
+            pendingRetries.delete(qid);
+            statusEl.className = 'badge bg-success';
+            statusEl.textContent = 'Saved';
+        } catch (err) {
+            pendingRetries.set(qid, panel);
+            statusEl.className = 'badge bg-danger';
+            statusEl.textContent = 'Save failed (retrying)';
+        }
+    }
+
+    setInterval(() => {
+        if (pendingRetries.size > 0) {
+            pendingRetries.forEach(panel => savePanel(panel));
+        }
+    }, 5000);
+
+    panels.forEach(panel => {
+        panel.querySelectorAll('.answer-input').forEach(inp => {
+            inp.addEventListener('change', () => { renderPalette(); savePanel(panel); });
+        });
+        panel.querySelector('.mark-review-btn').addEventListener('click', () => {
+            panel.dataset.review = panel.dataset.review === 'true' ? 'false' : 'true';
+            renderPalette();
+            savePanel(panel);
+        });
+        panel.querySelector('.clear-answer-btn').addEventListener('click', () => {
+            panel.querySelectorAll('.answer-input').forEach(inp => inp.checked = false);
+            renderPalette();
+            savePanel(panel);
+        });
+    });
+
+    document.getElementById('prevBtn').onclick = () => { if (currentIdx > 0) showPanel(currentIdx - 1); };
+    document.getElementById('nextBtn').onclick = () => { if (currentIdx < panels.length - 1) showPanel(currentIdx + 1); };
+
+    document.getElementById('openSummaryBtn').onclick = () => {
+        let ans = 0, rev = 0;
+        panels.forEach(p => { if (isAnswered(p)) ans++; if (p.dataset.review === 'true') rev++; });
+        document.getElementById('sumAnswered').textContent = ans;
+        document.getElementById('sumUnanswered').textContent = panels.length - ans;
+        document.getElementById('sumReview').textContent = rev;
+        new bootstrap.Modal(document.getElementById('submitModal')).show();
+    };
+
+    function updateTimer() {
+        if (remainingSeconds <= 0) {
+            window.location.href = `/student/attempts/${attemptId}/submitted`;
+            return;
+        }
+        const m = Math.floor(remainingSeconds / 60);
+        const s = remainingSeconds % 60;
+        document.getElementById('timerDisplay').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        remainingSeconds--;
+    }
+    setInterval(updateTimer, 1000);
+    updateTimer();
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            document.getElementById('proctorWarning').classList.remove('d-none');
+            fetch(`/api/attempts/${attemptId}/proctor-event`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', [csrfHeader]: csrfToken },
+                body: JSON.stringify({ eventType: 'TAB_SWITCH', details: 'Document hidden' })
+            }).catch(() => {});
+        }
+    });
+
+    renderPalette();
+</script>
+</body>
+</html>

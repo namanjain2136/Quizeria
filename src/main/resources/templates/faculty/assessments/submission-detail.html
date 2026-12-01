@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submission Inspection - Quizeria</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4" style="max-width: 900px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-0" th:text="${inspection.attempt.student.name + ' — Submission'}">Submission</h3>
+            <small class="text-muted" th:text="${inspection.assessment.title + ' (' + inspection.attempt.student.email + ')'}"></small>
+        </div>
+        <a th:href="@{'/faculty/assessments/' + ${inspection.assessment.id} + '/analytics'}" class="btn btn-outline-secondary btn-sm">Back to Analytics</a>
+    </div>
+
+    <div class="card p-3 mb-4" th:if="${inspection.result != null}">
+        <div class="row text-center">
+            <div class="col-md-3"><div class="small text-muted">Raw Score</div><strong th:text="${inspection.result.rawScore}">0</strong></div>
+            <div class="col-md-3"><div class="small text-muted">Displayed Score</div><strong th:text="${inspection.result.totalScore + ' / ' + inspection.result.maxScore}">0</strong></div>
+            <div class="col-md-3"><div class="small text-muted">Percentage</div><strong th:text="${inspection.percentage + '%'}">0%</strong></div>
+            <div class="col-md-3"><div class="small text-muted">Time Taken</div><strong th:text="${inspection.timeTakenMinutes + ' min'}">0 min</strong></div>
+        </div>
+    </div>
+
+    <div th:each="q : ${inspection.questionReviews}" class="card p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+                <span class="badge bg-secondary me-1" th:text="${'Q' + q.order}">Q1</span>
+                <strong th:text="${q.questionText}">Question</strong>
+            </div>
+            <span class="badge"
+                  th:classappend="${q.correct ? 'bg-success' : (q.answered ? 'bg-danger' : 'bg-secondary')}"
+                  th:text="${q.awardedMarks + ' / ' + q.maxMarks}">0 / 0</span>
+        </div>
+        <ul class="list-group list-group-flush">
+            <li th:each="opt : ${q.options}" class="list-group-item d-flex justify-content-between align-items-center py-1">
+                <span th:text="${opt.optionText}">Option</span>
+                <span>
+                    <span th:if="${opt.selected}" class="badge bg-primary me-1">Selected</span>
+                    <span th:if="${opt.correct != null && opt.correct}" class="badge bg-success">Correct Key</span>
+                </span>
+            </li>
+        </ul>
+    </div>
+</div>
+</body>
+</html>

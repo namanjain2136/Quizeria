@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${assessment.title} + ' - Quizeria'">Assessment Detail</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-0" th:text="${assessment.title}">Title</h3>
+            <small class="text-muted">
+                Code: <code th:text="${assessment.quizCode}">CODE</code> |
+                Status: <span class="badge bg-secondary" th:text="${assessment.lifecycleStatus}">DRAFT</span> |
+                Total Marks: <strong th:text="${assessment.totalMarks}">0</strong>
+            </small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/faculty/assessments}" class="btn btn-outline-secondary btn-sm">All Assessments</a>
+            <a th:if="${assessment.lifecycleStatus.name() != 'DRAFT'}"
+               th:href="@{'/faculty/assessments/' + ${assessment.id} + '/analytics'}"
+               class="btn btn-primary btn-sm">Analytics &amp; Results</a>
+            <form th:if="${assessment.lifecycleStatus.name() == 'DRAFT'}" th:action="@{'/faculty/assessments/' + ${assessment.id} + '/publish'}" method="post">
+                <button type="submit" class="btn btn-success btn-sm">Publish Assessment</button>
+            </form>
+            <form th:if="${assessment.lifecycleStatus.name() == 'LIVE' || assessment.lifecycleStatus.name() == 'SCHEDULED'}"
+                  th:action="@{'/faculty/assessments/' + ${assessment.id} + '/close'}" method="post">
+                <button type="submit" class="btn btn-warning btn-sm">Close Assessment</button>
+            </form>
+            <form th:if="${assessment.lifecycleStatus.name() != 'DRAFT' && !assessment.resultsReleased}"
+                  th:action="@{'/faculty/assessments/' + ${assessment.id} + '/results/release'}" method="post">
+                <button type="submit" class="btn btn-success btn-sm">Release Results</button>
+            </form>
+            <form th:if="${assessment.resultsReleased}"
+                  th:action="@{'/faculty/assessments/' + ${assessment.id} + '/results/unrelease'}" method="post">
+                <button type="submit" class="btn btn-outline-warning btn-sm">Hide Results</button>
+            </form>
+            <form th:if="${assessment.lifecycleStatus.name() != 'DRAFT'}"
+                  th:action="@{'/faculty/assessments/' + ${assessment.id} + '/answer-review'}" method="post">
+                <input type="hidden" name="allow" th:value="${!assessment.allowAnswerReview}">
+                <button type="submit" class="btn btn-outline-info btn-sm"
+                        th:text="${assessment.allowAnswerReview ? 'Disable Answer Review' : 'Enable Answer Review'}">Toggle Answer Review</button>
+            </form>
+            <form th:if="${assessment.lifecycleStatus.name() == 'CLOSED' || assessment.lifecycleStatus.name() == 'DRAFT'}"
+                  th:action="@{'/faculty/assessments/' + ${assessment.id} + '/archive'}" method="post">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Archive</button>
+            </form>
+        </div>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card p-3 mb-3" th:if="${assessment.editable && assessment.selectionMode.name() == 'MANUAL'}">
+                <h5>Select Questions from Bank (<span th:text="${assessment.subject.name}"></span>)</h5>
+                <form th:action="@{'/faculty/assessments/' + ${assessment.id} + '/questions'}" method="post">
+                    <div class="list-group mb-3" style="max-height: 360px; overflow-y: auto;">
+                        <label th:each="bq : ${bankQuestions}" class="list-group-item d-flex gap-2">
+                            <input class="form-check-input flex-shrink-0" type="checkbox" name="questionIds"
+                                   th:value="${bq.id}" th:checked="${selectedIds.contains(bq.id)}">
+                            <span>
+                                <strong th:text="${bq.questionText}">Question</strong>
+                                <small class="d-block text-muted" th:text="${bq.topic.name + ' • ' + bq.questionType + ' • ' + bq.marks + ' marks'}"></small>
+                            </span>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Selected Questions</button>
+                </form>
+            </div>
+
+            <div class="card p-3">
+                <h5>Frozen Question Snapshots (<span th:text="${#lists.size(snapshots)}">0</span>)</h5>
+                <p th:if="${#lists.isEmpty(snapshots)}" class="text-muted mb-0">No question snapshots yet.</p>
+                <ol class="mb-0" th:unless="${#lists.isEmpty(snapshots)}">
+                    <li th:each="sq : ${snapshots}" class="mb-2">
+                        <div class="fw-semibold" th:text="${sq.questionTextSnapshot}">Text</div>
+                        <small class="text-muted" th:text="${sq.questionTypeSnapshot + ' • ' + sq.marksSnapshot + ' marks'}"></small>
+                    </li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="col-lg-5" th:if="${assessment.accessMode.name() == 'RESTRICTED'}">
+            <div class="card p-3">
+                <h5>Restricted Student Access</h5>
+                <form th:action="@{'/faculty/assessments/' + ${assessment.id} + '/access/grant'}" method="post" class="d-flex gap-2 mb-3">
+                    <input type="email" name="studentEmail" class="form-control form-control-sm" placeholder="student@example.com" required>
+                    <button type="submit" class="btn btn-sm btn-primary">Grant</button>
+                </form>
+                <ul class="list-group list-group-flush">
+                    <li th:each="acc : ${studentAccessList}" class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <div th:text="${acc.student.name}">Name</div>
+                            <small class="text-muted" th:text="${acc.student.email + ' (' + acc.accessStatus + ')'}"></small>
+                        </div>
+                        <form th:if="${acc.accessStatus.name() == 'APPROVED'}"
+                              th:action="@{'/faculty/assessments/' + ${assessment.id} + '/access/' + ${acc.student.id} + '/revoke'}" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

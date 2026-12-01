@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Quizeria</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/student}">Quizeria Student</a>
+        <div class="navbar-nav ms-auto align-items-center gap-3">
+            <span class="text-white small" th:text="${'Welcome, ' + studentName}">Welcome</span>
+            <a class="nav-link" th:href="@{/user/notes}">Study Notes</a>
+            <form th:action="@{/logout}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <div class="card p-3 mb-4">
+        <h5 class="mb-2">Join Assessment by Quiz Code</h5>
+        <form th:action="@{/student/assessments/join}" method="post" class="d-flex gap-2" style="max-width: 420px;">
+            <input type="text" name="quizCode" class="form-control" placeholder="Enter 8-character quiz code" required>
+            <button type="submit" class="btn btn-primary">Join</button>
+        </form>
+    </div>
+
+    <h4 class="mb-3">Available / Live Assessments</h4>
+    <div class="row g-3 mb-4">
+        <div th:if="${#lists.isEmpty(liveItems)}" class="col-12 text-muted">No live assessments available right now.</div>
+        <div th:each="item : ${liveItems}" class="col-md-6 col-lg-4">
+            <div class="card h-100 p-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="mb-0" th:text="${item.assessment.title}">Title</h5>
+                    <span class="badge bg-success">LIVE</span>
+                </div>
+                <p class="text-muted small mb-2" th:text="${item.assessment.subject.name + ' • ' + item.assessment.faculty.name}"></p>
+                <div class="small mb-3">
+                    Duration: <strong th:text="${item.assessment.durationMinutes + ' min'}"></strong> |
+                    Marks: <strong th:text="${item.assessment.totalMarks}"></strong>
+                </div>
+                <div class="mt-auto">
+                    <a th:if="${item.attempt == null}" th:href="@{'/student/assessments/' + ${item.assessment.id}}" class="btn btn-primary btn-sm w-100">View &amp; Start</a>
+                    <form th:if="${item.attempt != null && !item.attempt.finalized}" th:action="@{'/student/assessments/' + ${item.assessment.id} + '/start'}" method="post">
+                        <button type="submit" class="btn btn-warning btn-sm w-100">Resume Attempt</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="mb-3">Upcoming Assessments</h4>
+    <div class="row g-3 mb-4">
+        <div th:if="${#lists.isEmpty(upcomingItems)}" class="col-12 text-muted">No upcoming assessments.</div>
+        <div th:each="item : ${upcomingItems}" class="col-md-6 col-lg-4">
+            <div class="card h-100 p-3">
+                <h5 th:text="${item.assessment.title}">Title</h5>
+                <p class="text-muted small mb-1" th:text="${item.assessment.subject.name}"></p>
+                <small>Starts: <span th:text="${#temporals.format(item.assessment.startAt, 'yyyy-MM-dd HH:mm')}"></span></small>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="mb-3">Completed Assessments</h4>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light"><tr><th>Assessment</th><th>Subject</th><th>Attempt Status</th><th>Action</th></tr></thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(completedItems)}"><td colspan="4" class="text-center text-muted py-3">No completed assessments yet.</td></tr>
+                <tr th:each="item : ${completedItems}">
+                    <td th:text="${item.assessment.title}">Title</td>
+                    <td th:text="${item.assessment.subject.name}">Subject</td>
+                    <td th:text="${item.attempt != null ? item.attempt.attemptStatus : 'NOT_ATTEMPTED'}">Status</td>
+                    <td>
+                        <a th:if="${item.attempt != null}" th:href="@{'/student/attempts/' + ${item.attempt.id} + '/submitted'}" class="btn btn-sm btn-outline-primary">View Status</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

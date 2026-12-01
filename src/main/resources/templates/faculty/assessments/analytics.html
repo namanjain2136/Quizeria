@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${assessment.title} + ' — Analytics'">Assessment Analytics</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h3 class="mb-0" th:text="${assessment.title + ' — Analytics'}">Analytics</h3>
+            <small class="text-muted">
+                Results Released: <strong th:text="${assessment.resultsReleased ? 'Yes' : 'No'}">No</strong> |
+                Answer Review: <strong th:text="${assessment.allowAnswerReview ? 'Enabled' : 'Disabled'}">Disabled</strong>
+            </small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{'/faculty/assessments/' + ${assessment.id}}" class="btn btn-outline-secondary btn-sm">Back to Assessment</a>
+            <a th:href="@{'/faculty/assessments/' + ${assessment.id} + '/export?format=csv'}" class="btn btn-outline-primary btn-sm">Export CSV</a>
+            <a th:href="@{'/faculty/assessments/' + ${assessment.id} + '/export?format=xlsx'}" class="btn btn-outline-success btn-sm">Export XLSX</a>
+        </div>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <div class="small text-muted">Eligible / Started / Submitted</div>
+                <div class="fs-5 fw-bold" th:text="${report.summary.totalEligible + ' / ' + report.summary.started + ' / ' + report.summary.submitted}">0 / 0 / 0</div>
+                <small class="text-muted" th:text="${'Not Attempted: ' + report.summary.notAttempted}"></small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <div class="small text-muted">Average Score</div>
+                <div class="fs-5 fw-bold" th:text="${report.summary.averageScore}">0.00</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <div class="small text-muted">Highest / Lowest</div>
+                <div class="fs-5 fw-bold" th:text="${report.summary.highestScore + ' / ' + report.summary.lowestScore}">0 / 0</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <div class="small text-muted">Pass Percentage</div>
+                <div class="fs-5 fw-bold" th:text="${report.summary.passPercentage + '%'}">0%</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3 mb-4">
+        <h6 class="mb-2">Score Distribution</h6>
+        <div class="d-flex flex-wrap gap-3">
+            <div th:each="entry : ${report.summary.scoreDistribution}" class="border rounded px-3 py-2 bg-white">
+                <span class="small text-muted" th:text="${entry.key}">0-20%</span>:
+                <strong th:text="${entry.value}">0</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3 mb-4">
+        <h5 class="mb-3">Student-Wise Report</h5>
+        <form th:action="@{'/faculty/assessments/' + ${assessment.id} + '/analytics'}" method="get" class="row g-2 mb-3">
+            <div class="col-md-3">
+                <input type="text" name="q" th:value="${q}" class="form-control form-control-sm" placeholder="Search name or email">
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="SUBMITTED" th:selected="${status == 'SUBMITTED'}">SUBMITTED</option>
+                    <option value="AUTO_SUBMITTED" th:selected="${status == 'AUTO_SUBMITTED'}">AUTO_SUBMITTED</option>
+                    <option value="IN_PROGRESS" th:selected="${status == 'IN_PROGRESS'}">IN_PROGRESS</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="passFail" class="form-select form-select-sm">
+                    <option value="">Pass &amp; Fail</option>
+                    <option value="PASS" th:selected="${passFail == 'PASS'}">PASS</option>
+                    <option value="FAIL" th:selected="${passFail == 'FAIL'}">FAIL</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="sortBy" class="form-select form-select-sm">
+                    <option value="score" th:selected="${sortBy == 'score'}">Sort by Score</option>
+                    <option value="name" th:selected="${sortBy == 'name'}">Sort by Name</option>
+                    <option value="percentage" th:selected="${sortBy == 'percentage'}">Sort by %</option>
+                    <option value="submittedAt" th:selected="${sortBy == 'submittedAt'}">Sort by Submitted</option>
+                    <option value="timeTaken" th:selected="${sortBy == 'timeTaken'}">Sort by Time</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <select name="sortDir" class="form-select form-select-sm">
+                    <option value="desc" th:selected="${sortDir == 'desc'}">Desc</option>
+                    <option value="asc" th:selected="${sortDir == 'asc'}">Asc</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Student</th>
+                    <th>Status</th>
+                    <th>Score</th>
+                    <th>%</th>
+                    <th>Pass/Fail</th>
+                    <th>Time (min)</th>
+                    <th>Submitted</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(report.rows)}"><td colspan="8" class="text-center text-muted py-3">No matching attempts.</td></tr>
+                <tr th:each="row : ${report.rows}">
+                    <td>
+                        <div class="fw-semibold" th:text="${row.studentName}">Name</div>
+                        <small class="text-muted" th:text="${row.studentEmail}">Email</small>
+                    </td>
+                    <td th:text="${row.attemptStatus}">SUBMITTED</td>
+                    <td th:text="${row.score != null ? (row.score + ' / ' + row.maxScore) : '-'}">0 / 0</td>
+                    <td th:text="${row.percentage != null ? (row.percentage + '%') : '-'}">0%</td>
+                    <td>
+                        <span th:if="${row.passed != null}" class="badge"
+                              th:classappend="${row.passed ? 'bg-success' : 'bg-danger'}"
+                              th:text="${row.passed ? 'PASS' : 'FAIL'}">PASS</span>
+                    </td>
+                    <td th:text="${row.timeTakenMinutes != null ? row.timeTakenMinutes : '-'}">-</td>
+                    <td th:text="${row.submittedAt != null ? #temporals.format(row.submittedAt, 'yyyy-MM-dd HH:mm') : '-'}">-</td>
+                    <td>
+                        <a th:href="@{'/faculty/assessments/' + ${assessment.id} + '/attempts/' + ${row.attemptId}}"
+                           class="btn btn-outline-primary btn-sm">Inspect</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card p-3 mb-4">
+        <h5 class="mb-3">Re-evaluation History</h5>
+        <p th:if="${#lists.isEmpty(historyList)}" class="text-muted mb-0">No re-evaluations recorded yet.</p>
+        <div th:unless="${#lists.isEmpty(historyList)}" class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead class="table-light">
+                <tr><th>Student</th><th>Old Score</th><th>New Score</th><th>Reason</th><th>Actor</th><th>Changed At</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="h : ${historyList}">
+                    <td th:text="${h.result.attempt.student.name}">Student</td>
+                    <td th:text="${h.oldTotalScore}">0</td>
+                    <td th:text="${h.newTotalScore}">0</td>
+                    <td th:text="${h.changeReason}">Reason</td>
+                    <td th:text="${h.changedBy}">Actor</td>
+                    <td th:text="${#temporals.format(h.changedAt, 'yyyy-MM-dd HH:mm:ss')}">Time</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

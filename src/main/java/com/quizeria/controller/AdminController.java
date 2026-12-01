@@ -23,7 +23,7 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.UUID;
 
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('FACULTY')")
 @Controller
 @RequestMapping("/admin")
 public class AdminController {

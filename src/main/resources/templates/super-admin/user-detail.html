@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Account Detail - Quizeria</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/super-admin}">Quizeria Super Admin</a>
+        <div class="navbar-nav ms-auto align-items-center gap-2">
+            <a class="nav-link" th:href="@{/super-admin}">Dashboard</a>
+            <a class="nav-link" th:href="@{/super-admin/faculty}">Faculty Approvals</a>
+            <a class="nav-link active" th:href="@{/super-admin/users}">Users</a>
+            <a class="nav-link" th:href="@{/super-admin/assessments}">Assessments</a>
+            <a class="nav-link" th:href="@{/super-admin/audit-logs}">Audit Logs</a>
+            <form th:action="@{/logout}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4" style="max-width: 900px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0" th:text="${detail.user.name}">User Name</h3>
+        <a th:href="@{/super-admin/users}" class="btn btn-outline-secondary btn-sm">Back to Users</a>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="card p-3 mb-4">
+        <h5>Account Information</h5>
+        <div class="row g-2">
+            <div class="col-md-4"><strong>Email:</strong> <span th:text="${detail.user.email}">email</span></div>
+            <div class="col-md-4"><strong>Role:</strong> <span class="badge bg-info text-dark" th:text="${detail.user.role}">ROLE</span></div>
+            <div class="col-md-4"><strong>Status:</strong> <span class="badge bg-secondary" th:text="${detail.user.accountStatus}">ACTIVE</span></div>
+            <div class="col-md-4"><strong>Email Verified:</strong> <span th:text="${detail.user.emailVerified ? 'Yes' : 'No'}">Yes</span></div>
+            <div class="col-md-4" th:if="${detail.facultyProfile != null}">
+                <strong>Department:</strong> <span th:text="${detail.facultyProfile.department}">CS</span>
+            </div>
+            <div class="col-md-4" th:if="${detail.facultyProfile != null}">
+                <strong>Designation:</strong> <span th:text="${detail.facultyProfile.designation}">Prof</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3 mb-4" th:if="${detail.user.role.name() == 'STUDENT'}">
+        <h5>Basic Participation Summary</h5>
+        <p class="text-muted small mb-2">Answers and scores are restricted to assessment faculty owners.</p>
+        <div class="row">
+            <div class="col-md-4"><strong>Attempts Started:</strong> <span th:text="${detail.attemptsStarted}">0</span></div>
+            <div class="col-md-4"><strong>Attempts Submitted:</strong> <span th:text="${detail.attemptsSubmitted}">0</span></div>
+            <div class="col-md-4"><strong>Last Activity:</strong>
+                <span th:text="${detail.lastActivityAt != null ? #temporals.format(detail.lastActivityAt, 'yyyy-MM-dd HH:mm') : 'N/A'}">N/A</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3 mb-4" th:if="${detail.user.role.name() == 'FACULTY'}">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">Owned Assessments (<span th:text="${#lists.size(detail.ownedAssessments)}">0</span>)</h5>
+            <a th:href="@{/super-admin/assessments}" class="btn btn-sm btn-outline-primary">Manage Ownership Transfers</a>
+        </div>
+        <p th:if="${#lists.isEmpty(detail.ownedAssessments)}" class="text-muted mb-0">No assessments owned by this faculty.</p>
+        <ul th:unless="${#lists.isEmpty(detail.ownedAssessments)}" class="list-group list-group-flush">
+            <li th:each="a : ${detail.ownedAssessments}" class="list-group-item d-flex justify-content-between">
+                <span th:text="${a.title + ' (' + a.subject.name + ')'}">Title</span>
+                <span class="badge bg-secondary" th:text="${a.lifecycleStatus}">DRAFT</span>
+            </li>
+        </ul>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h6>Change Role</h6>
+                <form th:action="@{'/super-admin/users/' + ${detail.user.id} + '/role'}" method="post" class="d-flex flex-column gap-2">
+                    <select name="role" class="form-select form-select-sm">
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == detail.user.role}"></option>
+                    </select>
+                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason for role change">
+                    <button type="submit" class="btn btn-sm btn-primary">Update Role</button>
+                </form>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h6>Deactivate &amp; Anonymize Account</h6>
+                <p class="small text-muted mb-2">Blocks login and anonymizes PII while preserving historical attempts, results, and assessments.</p>
+                <form th:action="@{'/super-admin/users/' + ${detail.user.id} + '/deactivate'}" method="post" class="d-flex flex-column gap-2">
+                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason for deactivation">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate &amp; Anonymize</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
